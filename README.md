@@ -1,0 +1,1 @@
+# csec_dev_practice_mini_projects_collection
