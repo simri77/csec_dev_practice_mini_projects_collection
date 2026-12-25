@@ -1,0 +1,65 @@
+import "dotenv/config";
+
+import express from "express";
+import { Pool } from "pg";
+import { createClient } from "redis";
+import helmet from "helmet";
+
+const app = express();
+const PORT = Number(process.env.PORT || 3000);
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+});
+
+const redis = createClient({
+  url: process.env.REDIS_URL,
+});
+
+redis.on("error", (error) => {
+  console.error("Redis error:", error);
+});
+
+app.use(helmet());
+app.use(express.json({ limit: "10kb" }));
+
+app.get("/health", async (_req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    await redis.ping();
+
+    res.json({
+      status: "healthy",
+      services: {
+        api: "running",
+        database: "connected",
+        redis: "connected",
+      },
+    });
+  } catch (error) {
+    console.error(error);
+
+    res.status(503).json({
+      status: "unhealthy",
+    });
+  }
+});
+
+async function startServer() {
+  try {
+    await pool.query("SELECT 1");
+    console.log("PostgreSQL connected");
+
+    await redis.connect();
+    console.log("Redis connected");
+
+    app.listen(PORT, () => {
+      console.log(`Server running at http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error("Server startup failed:", error);
+    process.exit(1);
+  }
+}
+
+startServer();
