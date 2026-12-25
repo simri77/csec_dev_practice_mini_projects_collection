@@ -5,6 +5,9 @@ import { Pool } from "pg";
 import { createClient } from "redis";
 import helmet from "helmet";
 
+import cookieParser from "cookie-parser";
+import { createAuthRouter } from "./routes/auth.routes.js";
+
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 
@@ -16,12 +19,17 @@ const redis = createClient({
   url: process.env.REDIS_URL,
 });
 
+
+
 redis.on("error", (error) => {
   console.error("Redis error:", error);
 });
 
 app.use(helmet());
 app.use(express.json({ limit: "10kb" }));
+
+app.use(cookieParser());
+app.use("/auth", createAuthRouter(redis));
 
 app.get("/health", async (_req, res) => {
   try {
