@@ -218,4 +218,5 @@ Build a small but secure, functional, and competitive application that demonstra
 
 ---
 
+
 **Built with curiosity, competition, and code. ⚔️**
