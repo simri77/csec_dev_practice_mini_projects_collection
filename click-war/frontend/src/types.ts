@@ -1,3 +1,15 @@
+export interface UserProfile {
+  id: string;
+  username: string;
+  email: string;
+  provider?: "local" | "google";
+}
+
+export interface AuthResponse {
+  user: UserProfile;
+  token?: string;
+}
+
 export interface GameState {
   score: number;
   totalClicks: number;
