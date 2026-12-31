@@ -109,3 +109,38 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+@import "tailwindcss";
+
+@theme {
+  --color-cosmic-bg: #090514;
+  --color-cosmic-panel: #170e2e;
+  --color-cosmic-screen: #0c061a;
+  --shadow-cosmic-glow: 0 0 45px -12px rgba(168, 85, 247, 0.45);
+  --shadow-orb-glow: 0 0 70px rgba(168, 85, 247, 0.55);
+}
+
+@layer utilities {
+  .bg-cosmic-radial {
+    background-image: radial-gradient(
+      circle at 25% 20%,
+      #241347 0%,
+      #110924 48%,
+      var(--color-cosmic-bg) 100%
+    );
+  }
+
+  .animate-float-up {
+    animation: float-up 700ms ease-out forwards;
+  }
+}
+
+@keyframes float-up {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -165%) scale(1.12);
+  }
+}
