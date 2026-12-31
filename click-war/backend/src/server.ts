@@ -10,6 +10,8 @@ import { createAuthRouter } from "./routes/auth.routes.js";
 
 import { requireAuth, requireRole } from "./middleware/auth.middleware.js";
 
+import { createClickRouter } from "./routes/click.routes.js";
+import { createStatsRouter } from "./routes/stats.routes.js";
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -33,6 +35,9 @@ app.use(express.json({ limit: "10kb" }));
 
 app.use(cookieParser());
 app.use("/auth", createAuthRouter(redis, pool));
+
+app.use("/api/click", createClickRouter(pool));
+app.use("/api", createStatsRouter(pool));
 
 app.get("/health", async (_req, res) => {
   try {
