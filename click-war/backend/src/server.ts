@@ -31,7 +31,7 @@ const redis = createClient({
 });
 
 const frontendOrigin =
-  process.env.FRONTEND_URL || "http://localhost:5173";
+  process.env.FRONTEND_URL || "http://localhost:5174";
 
 redis.on("error", (error) => {
   console.error("Redis error:", error);
