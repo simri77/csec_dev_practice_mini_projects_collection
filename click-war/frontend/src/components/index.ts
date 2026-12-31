@@ -1,3 +1,4 @@
+export { AuthModal } from "./AuthModal";
 export { TopBar } from "./TopBar";
 export { ScorePanel } from "./ScorePanel";
 export { ClickButton } from "./ClickButton";
