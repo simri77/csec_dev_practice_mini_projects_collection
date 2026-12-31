@@ -1,3 +1,4 @@
+
 import "dotenv/config";
 
 import express from "express";
@@ -5,14 +6,18 @@ import { Pool } from "pg";
 import { createClient } from "redis";
 import helmet from "helmet";
 import cors from "cors";
-
 import cookieParser from "cookie-parser";
+
 import { createAuthRouter } from "./routes/auth.routes.js";
-
-import { requireAuth, requireRole } from "./middleware/auth.middleware.js";
-
 import { createClickRouter } from "./routes/click.routes.js";
 import { createStatsRouter } from "./routes/stats.routes.js";
+
+import {
+  requireAuth,
+  requireRole,
+} from "./middleware/auth.middleware.js";
+
+import { csrfProtection } from "./middleware/csrf.middleware.js";
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -25,13 +30,12 @@ const redis = createClient({
   url: process.env.REDIS_URL,
 });
 
+const frontendOrigin =
+  process.env.FRONTEND_URL || "http://localhost:5173";
 
 redis.on("error", (error) => {
   console.error("Redis error:", error);
 });
-
-const frontendOrigin =
-  process.env.FRONTEND_URL || "http://localhost:5173";
 
 app.use(helmet());
 
@@ -43,13 +47,19 @@ app.use(cors({
 }));
 
 app.use(express.json({ limit: "10kb" }));
-
 app.use(cookieParser());
+
+// Authentication routes
 app.use("/auth", createAuthRouter(redis, pool));
 
+// Protect state-changing API requests
+app.use("/api", csrfProtection);
+
+// Application routes
 app.use("/api/click", createClickRouter(pool, redis));
 app.use("/api", createStatsRouter(pool, redis));
 
+// Health check
 app.get("/health", async (_req, res) => {
   try {
     await pool.query("SELECT 1");
@@ -72,7 +82,7 @@ app.get("/health", async (_req, res) => {
   }
 });
 
-
+// Protected user route
 app.get("/api/me", requireAuth, (req, res) => {
   res.json({
     message: "Authenticated successfully",
@@ -80,6 +90,7 @@ app.get("/api/me", requireAuth, (req, res) => {
   });
 });
 
+// Protected admin route
 app.get(
   "/api/admin",
   requireAuth,
@@ -91,7 +102,6 @@ app.get(
     });
   }
 );
-
 
 async function startServer() {
   try {

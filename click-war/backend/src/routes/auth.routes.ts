@@ -3,6 +3,7 @@ import { Router } from "express";
 import { CodeChallengeMethod } from "google-auth-library";
 import type { RedisClientType } from "redis";
 import type { Pool } from "pg";
+import { csrfProtection } from "../middleware/csrf.middleware.js";
 
 import { googleClient, googleConfig } from "../config/google.js";
 import {
@@ -16,8 +17,24 @@ import {
   createTokenFamilyId,
 } from "../services/token.service.js";
 
+
 export function createAuthRouter(redis: RedisClientType, pool: Pool) {
   const router = Router();
+
+  // Generate a CSRF token for the frontend
+router.get("/csrf", (_req, res) => {
+  const csrfToken = generateRandomValue();
+
+  res.cookie("csrf_token", csrfToken, {
+    httpOnly: false,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    maxAge: 60 * 60 * 1000,
+    path: "/",
+  });
+
+  return res.json({ csrfToken });
+});
 
   // Start Google login
   router.get("/google", async (_req, res) => {
@@ -204,7 +221,7 @@ export function createAuthRouter(redis: RedisClientType, pool: Pool) {
   });
 
 
-  router.post("/refresh", async (req, res) => {
+  router.post("/refresh", csrfProtection, async (req, res) => {
     const oldToken = req.cookies?.refresh_token;
 
     if (!oldToken) {

@@ -1,3 +1,4 @@
+
 import type { Request, Response, NextFunction } from "express";
 import { timingSafeEqual } from "node:crypto";
 
@@ -9,19 +10,28 @@ export function csrfProtection(
   res: Response,
   next: NextFunction
 ) {
+  // Safe methods do not change server state.
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    return next();
+  }
+
   const origin = req.get("Origin");
   const cookieToken = req.cookies?.csrf_token;
   const headerToken = req.get("X-CSRF-Token");
 
   if (origin !== frontendOrigin) {
-    return res.status(403).json({ message: "Invalid request origin." });
+    return res.status(403).json({
+      message: "Invalid request origin.",
+    });
   }
 
   if (
     typeof cookieToken !== "string" ||
     typeof headerToken !== "string"
   ) {
-    return res.status(403).json({ message: "CSRF token missing." });
+    return res.status(403).json({
+      message: "CSRF token missing.",
+    });
   }
 
   const cookieBuffer = Buffer.from(cookieToken);
@@ -31,7 +41,9 @@ export function csrfProtection(
     cookieBuffer.length !== headerBuffer.length ||
     !timingSafeEqual(cookieBuffer, headerBuffer)
   ) {
-    return res.status(403).json({ message: "Invalid CSRF token." });
+    return res.status(403).json({
+      message: "Invalid CSRF token.",
+    });
   }
 
   next();
