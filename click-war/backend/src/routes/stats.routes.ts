@@ -1,28 +1,54 @@
 
 import { Router } from "express";
 import type { Pool } from "pg";
+import type { RedisClientType } from "redis";
 
-export function createStatsRouter(pool: Pool) {
+export function createStatsRouter(
+  pool: Pool,
+  redis: RedisClientType
+) {
   const router = Router();
 
-  // Global click counter
+  // Global click statistics with Redis caching
   router.get("/stats", async (_req, res) => {
     try {
+      const cacheKey = "clickwar:stats";
+
+      // 1. Check Redis first
+      const cachedData = await redis.get(cacheKey);
+
+      if (cachedData) {
+        res.setHeader("X-Cache", "HIT");
+        return res.json(JSON.parse(cachedData));
+      }
+
+      // 2. Cache miss: query PostgreSQL
       const result = await pool.query(`
         SELECT COUNT(*)::int AS total_clicks
         FROM clicks
       `);
 
-      res.json({
+      const stats = {
         totalClicks: result.rows[0].total_clicks,
+      };
+
+      // 3. Store result in Redis for 30 seconds
+      await redis.set(cacheKey, JSON.stringify(stats), {
+        EX: 30,
       });
+
+      res.setHeader("X-Cache", "MISS");
+      return res.json(stats);
+
     } catch (error) {
       console.error("Stats error:", error);
-      res.status(500).json({ message: "Failed to fetch statistics" });
+      return res.status(500).json({
+        message: "Failed to fetch statistics",
+      });
     }
   });
 
-  // Leaderboard
+  // Leaderboard remains directly connected to PostgreSQL
   router.get("/leaderboard", async (_req, res) => {
     try {
       const result = await pool.query(`
@@ -37,12 +63,12 @@ export function createStatsRouter(pool: Pool) {
         LIMIT 10
       `);
 
-      res.json({
-        leaderboard: result.rows,
-      });
+      res.json({ leaderboard: result.rows });
     } catch (error) {
       console.error("Leaderboard error:", error);
-      res.status(500).json({ message: "Failed to fetch leaderboard" });
+      res.status(500).json({
+        message: "Failed to fetch leaderboard",
+      });
     }
   });
 
