@@ -4,6 +4,7 @@ import express from "express";
 import { Pool } from "pg";
 import { createClient } from "redis";
 import helmet from "helmet";
+import cors from "cors";
 
 import cookieParser from "cookie-parser";
 import { createAuthRouter } from "./routes/auth.routes.js";
@@ -25,19 +26,29 @@ const redis = createClient({
 });
 
 
-
 redis.on("error", (error) => {
   console.error("Redis error:", error);
 });
 
+const frontendOrigin =
+  process.env.FRONTEND_URL || "http://localhost:5173";
+
 app.use(helmet());
+
+app.use(cors({
+  origin: frontendOrigin,
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+  allowedHeaders: ["Content-Type", "X-CSRF-Token"],
+}));
+
 app.use(express.json({ limit: "10kb" }));
 
 app.use(cookieParser());
 app.use("/auth", createAuthRouter(redis, pool));
 
-app.use("/api/click", createClickRouter(pool));
-app.use("/api", createStatsRouter(pool));
+app.use("/api/click", createClickRouter(pool, redis));
+app.use("/api", createStatsRouter(pool, redis));
 
 app.get("/health", async (_req, res) => {
   try {
