@@ -4,7 +4,6 @@ import type { FloatingText, GameMetrics, GameState } from "../types";
 import { useSoundEffects } from "./useSoundEffects";
 
 export const PRESTIGE_THRESHOLD = 1_000_000;
-const STORAGE_KEY = "cosmic_clicker_save_v1";
 
 const INITIAL_STATE: GameState = {
   score: 0,
@@ -34,22 +33,33 @@ function getJourneyLabel(lifetimeClicks: number): string {
   return "Cosmic sovereign";
 }
 
-export function useGameEngine() {
-  const [state, setState] = useState<GameState>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved) return INITIAL_STATE;
-      return { ...INITIAL_STATE, ...JSON.parse(saved) };
-    } catch {
-      return INITIAL_STATE;
-    }
-  });
+function loadGameState(key: string): GameState {
+  try {
+    const saved = localStorage.getItem(key);
+    if (!saved) return INITIAL_STATE;
+    return { ...INITIAL_STATE, ...JSON.parse(saved) };
+  } catch {
+    return INITIAL_STATE;
+  }
+}
 
+export function useGameEngine(userId?: string) {
+  const storageKey = `cosmic_clicker_save_v1_${userId ?? "guest"}`;
+
+  const [state, setState] = useState<GameState>(() => loadGameState(storageKey));
   const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
   const [pulse, setPulse] = useState(false);
   const floatIdRef = useRef(0);
+  const hydratedKeyRef = useRef(storageKey);
 
   const { playTone } = useSoundEffects(state.muted);
+
+  // Reload save when switching between guest and a signed-in user
+  useEffect(() => {
+    if (hydratedKeyRef.current === storageKey) return;
+    hydratedKeyRef.current = storageKey;
+    setState(loadGameState(storageKey));
+  }, [storageKey]);
 
   const metrics: GameMetrics = useMemo(() => {
     const multiplier = Number((1 + state.prestigeLevel * 0.5).toFixed(1));
@@ -75,11 +85,11 @@ export function useGameEngine() {
   // Persist save
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(storageKey, JSON.stringify(state));
     } catch {
       // Ignore storage quota errors
     }
-  }, [state]);
+  }, [state, storageKey]);
 
   // Auto-clicker tick
   useEffect(() => {
@@ -172,9 +182,9 @@ export function useGameEngine() {
 
   const resetGame = useCallback(() => {
     if (!window.confirm("Reset all Cosmic Clicker progress?")) return;
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(storageKey);
     setState(INITIAL_STATE);
-  }, []);
+  }, [storageKey]);
 
   return {
     state,
